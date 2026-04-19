@@ -1,0 +1,997 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>🎵 Fox Music Player</title>
+<style>
+  * {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    background: #0a0a12;
+    color: #fff;
+    font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
+    overflow: hidden;
+    height: 100vh;
+    height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    position: fixed;
+    width: 100%;
+    transition: background-color 0.3s ease;
+  }
+
+  /* Topo compacto */
+  #top {
+    padding: 8px 10px 5px;
+    text-align: center;
+    background: rgba(15, 15, 26, 0.96);
+    backdrop-filter: blur(2px);
+    border-bottom: 1px solid #1e1e2e;
+    flex-shrink: 0;
+    position: relative;
+  }
+
+  /* Container dos controles principais com centralização do play */
+  #controls {
+    display: flex;
+    gap: 12px;
+    justify-content: center;
+    align-items: center;
+    margin-bottom: 6px;
+    flex-wrap: nowrap;
+  }
+
+  /* Botão de mudar cor posicionado no topo à direita (acima dos controles) */
+  .color-btn {
+    position: absolute;
+    top: 10px;
+    right: 12px;
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    background: #ff4466;
+    border: 2px solid rgba(255,255,255,0.2);
+    color: white;
+    font-size: 18px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: transform 0.2s ease, background 0.3s ease;
+    z-index: 100;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.3);
+    backdrop-filter: blur(4px);
+  }
+
+  .color-btn:active {
+    transform: scale(0.92);
+  }
+
+  .btn {
+    background: #171724;
+    border: none;
+    color: #ddd;
+    padding: 6px 12px;
+    border-radius: 30px;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.1s ease;
+    box-shadow: 0 1px 2px rgba(0,0,0,0.3);
+    touch-action: manipulation;
+  }
+
+  .btn:active {
+    background: #2a2a3a;
+    transform: scale(0.96);
+  }
+
+  .btn.danger {
+    background: #3a1724;
+    color: #ff6680;
+  }
+
+  .btn.danger:active {
+    background: #5a2a3a;
+  }
+
+  /* Botão play destacado e centralizado */
+  #playBtn {
+    width: 48px;
+    height: 48px;
+    border-radius: 48px;
+    background: #ff4466;
+    color: #fff;
+    font-size: 22px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    box-shadow: 0 4px 16px rgba(255,68,102,0.5);
+    border: none;
+    transition: all 0.15s ease;
+  }
+
+  #playBtn:active {
+    background: #e03a5a;
+    transform: scale(0.94);
+  }
+
+  /* Botões laterais (anterior e próximo) com mesmo tamanho */
+  #prevBtn, #nextBtn {
+    width: 44px;
+    height: 44px;
+    border-radius: 44px;
+    background: #1e1e2c;
+    font-size: 18px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+  }
+
+  #prevBtn:active, #nextBtn:active {
+    background: #2d2d40;
+  }
+
+  #songTitle {
+    font-size: 13px;
+    color: #bbb;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    padding: 0 6px;
+    font-weight: 500;
+    letter-spacing: -0.2px;
+    max-width: 100%;
+    margin-top: 2px;
+  }
+
+  #songInfo {
+    font-size: 11px;
+    color: #888;
+    margin-top: 2px;
+  }
+
+  /* Logo do Fox */
+  #logoWrap {
+    height: 120px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: linear-gradient(135deg, #0a0a12 0%, #1a1a2e 100%);
+    flex-shrink: 0;
+    padding: 10px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  #logoWrap::before {
+    content: '';
+    position: absolute;
+    top: -50%;
+    left: -50%;
+    width: 200%;
+    height: 200%;
+    background: radial-gradient(circle, rgba(255,68,102,0.1) 0%, transparent 70%);
+    animation: pulse 4s ease-in-out infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { transform: scale(1); opacity: 0.5; }
+    50% { transform: scale(1.1); opacity: 0.8; }
+  }
+
+  #foxLogo {
+    width: 100px;
+    height: 100px;
+    object-fit: contain;
+    filter: drop-shadow(0 0 20px rgba(255,68,102,0.6));
+    transition: transform 0.3s ease, filter 0.3s ease;
+    z-index: 1;
+    animation: float 3s ease-in-out infinite;
+  }
+
+  #foxLogo:hover {
+    transform: scale(1.05);
+    filter: drop-shadow(0 0 30px rgba(255,68,102,0.8));
+  }
+
+  @keyframes float {
+    0%, 100% { transform: translateY(0px); }
+    50% { transform: translateY(-5px); }
+  }
+
+  /* Canvas waveform */
+  #canvas {
+    width: 100%;
+    height: 60px;
+    display: block;
+    background: #06060c;
+    flex-shrink: 0;
+  }
+
+  /* Barra de progresso fina */
+  #progress {
+    height: 3px;
+    background: #222236;
+    width: 100%;
+    flex-shrink: 0;
+    cursor: pointer;
+  }
+
+  #progressBar {
+    height: 100%;
+    background: linear-gradient(90deg, #ff4466, #ffaa66);
+    width: 0%;
+    transition: width 0.05s linear;
+  }
+
+  #timeBar {
+    display: flex;
+    justify-content: space-between;
+    padding: 4px 12px;
+    font-size: 10px;
+    color: #8a8a9a;
+    background: #0a0a12;
+    flex-shrink: 0;
+  }
+
+  #volWrap {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 5px 12px;
+    font-size: 12px;
+    background: #0e0e18;
+    border-top: 1px solid #1a1a28;
+    border-bottom: 1px solid #1a1a28;
+    flex-shrink: 0;
+  }
+
+  #vol {
+    flex: 1;
+    accent-color: #ff4466;
+    height: 4px;
+    cursor: pointer;
+  }
+
+  /* Playlist abaixo do espectro - área principal rolável */
+  #playlistContainer {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    background: #0a0a12;
+    min-height: 0;
+  }
+
+  #playlistHeader {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 8px 12px;
+    background: #0c0c16;
+    border-bottom: 1px solid #191926;
+    flex-shrink: 0;
+  }
+
+  #playlistCount {
+    font-size: 12px;
+    color: #888;
+  }
+
+  #clearBtn {
+    font-size: 11px;
+    padding: 4px 10px;
+  }
+
+  #playlist {
+    flex: 1;
+    overflow-y: auto;
+    background: #0a0a12;
+    font-size: 13px;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: thin;
+  }
+
+  .pl-item {
+    padding: 10px 12px;
+    cursor: pointer;
+    border-bottom: 1px solid #161622;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    transition: background 0.15s ease;
+  }
+
+  .pl-item:hover {
+    background: #141424;
+  }
+
+  .pl-item.active {
+    color: #ff6680;
+    background: linear-gradient(90deg, #1a1a2c, transparent);
+    font-weight: 500;
+    border-left: 3px solid #ff4466;
+  }
+
+  .pl-index {
+    font-size: 11px;
+    color: #555;
+    min-width: 20px;
+    text-align: right;
+  }
+
+  .pl-item.active .pl-index {
+    color: #ff6680;
+  }
+
+  .pl-name {
+    flex: 1;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .pl-duration {
+    font-size: 11px;
+    color: #555;
+    min-width: 40px;
+    text-align: right;
+  }
+
+  /* rodapé com nome PedroCR */
+  .footer-credit {
+    text-align: center;
+    font-size: 11px;
+    color: #555572;
+    padding: 8px 0 6px;
+    background: #0a0a12;
+    border-top: 0.5px solid #1a1a2a;
+    flex-shrink: 0;
+    letter-spacing: 0.5px;
+    font-weight: 400;
+    position: relative;
+  }
+
+  input[type="file"] {
+    display: none;
+  }
+
+  /* scrollbars customizadas */
+  ::-webkit-scrollbar {
+    width: 4px;
+  }
+  ::-webkit-scrollbar-track {
+    background: #14141f;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: #ff4466;
+    border-radius: 10px;
+  }
+
+  /* Mensagem vazia */
+  .empty-state {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    height: 100%;
+    color: #666;
+    text-align: center;
+    padding: 20px;
+    gap: 12px;
+  }
+
+  .empty-state .icon {
+    font-size: 48px;
+    opacity: 0.5;
+  }
+
+  .empty-state p {
+    font-size: 13px;
+    line-height: 1.5;
+  }
+  
+  /* Ajuste responsivo para telas muito pequenas */
+  @media (max-width: 480px) {
+    #controls {
+      gap: 8px;
+    }
+    #playBtn {
+      width: 46px;
+      height: 46px;
+      font-size: 20px;
+    }
+    #prevBtn, #nextBtn {
+      width: 40px;
+      height: 40px;
+      font-size: 16px;
+    }
+    .color-btn {
+      width: 32px;
+      height: 32px;
+      font-size: 16px;
+      top: 8px;
+      right: 8px;
+    }
+  }
+</style>
+</head>
+<body>
+
+<div id="top">
+  <div id="controls">
+    <button id="prevBtn" class="btn" onclick="window.prev()">⏮</button>
+    <button id="playBtn" class="btn" onclick="window.togglePlay()">▶</button>
+    <button id="nextBtn" class="btn" onclick="window.next()">⏭</button>
+  </div>
+  <div id="songTitle">🎵 Selecione uma música</div>
+  <div id="songInfo">Selecione músicas para começar</div>
+  
+  <!-- Botão de mudar cor movido para o canto superior direito (acima dos controles) -->
+  <button class="color-btn" id="colorChangeBtn">🎨</button>
+</div>
+
+<!-- Logo do Fox no lugar do coração -->
+<div id="logoWrap">
+  <img id="foxLogo" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 200'%3E%3Ccircle cx='100' cy='100' r='90' fill='%231a1a2e'/%3E%3Ctext x='100' y='115' font-size='80' text-anchor='middle' fill='%23ff4466'%3E🦊%3C/text%3E%3C/svg%3E" alt="Fox Logo">
+</div>
+
+<canvas id="canvas"></canvas>
+
+<div id="progress" onclick="window.seek(event)"><div id="progressBar"></div></div>
+<div id="timeBar"><span id="curTime">0:00</span><span id="totTime">0:00</span></div>
+<div id="volWrap">🔈 <input type="range" id="vol" min="0" max="100" value="75" oninput="window.setVol(this.value)"> 🔊</div>
+
+<!-- Playlist abaixo do espectro -->
+<div id="playlistContainer">
+  <div id="playlistHeader">
+    <span id="playlistCount">0 músicas</span>
+    <button id="clearBtn" class="btn danger" onclick="window.clearPlaylist()">🗑️ Limpar</button>
+  </div>
+  <div id="playlist">
+    <div class="empty-state">
+      <div class="icon">🎵</div>
+      <p>Nenhuma música adicionada<br>Clique em "📁 Adicionar Músicas" para começar</p>
+    </div>
+  </div>
+</div>
+
+<div class="footer-credit">PedroCR</div>
+
+<!-- Botão de adicionar músicas (fora do topo para não conflitar, mas mantido no layout) -->
+<label class="btn" for="audioFiles" style="position: fixed; bottom: 60px; left: 12px; z-index: 200; background: #2a2a3a; backdrop-filter: blur(5px); padding: 8px 14px; font-size: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.4);">📁 Adicionar Músicas</label>
+
+<input type="file" id="audioFiles" accept="audio/*" multiple>
+<audio id="audio" preload="metadata"></audio>
+
+<script>
+  (function() {
+    // DOM elements
+    const audio = document.getElementById('audio');
+    const canvas = document.getElementById('canvas');
+    const cCtx = canvas.getContext('2d');
+    const foxLogo = document.getElementById('foxLogo');
+    const playlistDiv = document.getElementById('playlist');
+    const playlistCount = document.getElementById('playlistCount');
+    const progressBar = document.getElementById('progressBar');
+    const progressContainer = document.getElementById('progress');
+    const songTitle = document.getElementById('songTitle');
+    const songInfo = document.getElementById('songInfo');
+    const curTimeSpan = document.getElementById('curTime');
+    const totTimeSpan = document.getElementById('totTime');
+
+    // Audio Context & Analyser
+    let audioCtx = null;
+    let analyser = null;
+    let mediaSource = null;
+    let timeDataArray = null;
+    let freqDataArray = null;
+    let animationId = null;
+    
+    // Data
+    let playlist = [];       // {name, url, duration}
+    let currentIndex = -1;
+    let isPlaying = false;
+    let lastEnergy = 0;
+    
+    // Cores disponíveis
+    let currentColorIndex = 0;
+    const colors = [
+      { primary: '#ff4466', secondary: '#ffaa66', name: 'Rosa' },
+      { primary: '#44ff66', secondary: '#aaff66', name: 'Verde' },
+      { primary: '#4466ff', secondary: '#66aaff', name: 'Azul' },
+      { primary: '#ffaa44', secondary: '#ffdd66', name: 'Laranja' },
+      { primary: '#aa44ff', secondary: '#dd66ff', name: 'Roxo' },
+      { primary: '#ff44aa', secondary: '#ff66dd', name: 'Rosa Choque' }
+    ];
+    
+    // Função para mudar cor do tema
+    function changeColor() {
+      currentColorIndex = (currentColorIndex + 1) % colors.length;
+      const color = colors[currentColorIndex];
+      
+      // Mudar cor do botão play
+      const playBtn = document.getElementById('playBtn');
+      if (playBtn) {
+        playBtn.style.background = color.primary;
+        playBtn.style.boxShadow = `0 4px 16px ${color.primary}99`;
+      }
+      
+      // Mudar cor do progress bar
+      progressBar.style.background = `linear-gradient(90deg, ${color.primary}, ${color.secondary})`;
+      
+      // Mudar cor do logo
+      if (foxLogo) {
+        foxLogo.style.filter = `drop-shadow(0 0 20px ${color.primary}cc)`;
+      }
+      
+      // Mudar cor do scrollbar e outros elementos dinâmicos via style injection
+      let styleEl = document.getElementById('dynamic-theme-style');
+      if (!styleEl) {
+        styleEl = document.createElement('style');
+        styleEl.id = 'dynamic-theme-style';
+        document.head.appendChild(styleEl);
+      }
+      styleEl.textContent = `
+        ::-webkit-scrollbar-thumb {
+          background: ${color.primary};
+        }
+        .pl-item.active {
+          color: ${color.primary};
+          border-left-color: ${color.primary};
+        }
+        .pl-item.active .pl-index {
+          color: ${color.primary};
+        }
+        .color-btn {
+          background: ${color.primary};
+        }
+        #vol {
+          accent-color: ${color.primary};
+        }
+      `;
+      
+      // Feedback visual
+      if (navigator.vibrate) navigator.vibrate(30);
+      songInfo.textContent = `🎨 Tema: ${color.name}`;
+      setTimeout(() => {
+        if (currentIndex >= 0 && playlist[currentIndex]) {
+          songInfo.textContent = `Faixa ${currentIndex + 1} de ${playlist.length}`;
+        } else {
+          songInfo.textContent = 'Selecione músicas para começar';
+        }
+      }, 1400);
+    }
+    
+    // Helper: format time mm:ss
+    function formatTime(seconds) {
+      if (!isFinite(seconds) || isNaN(seconds)) return "0:00";
+      const mins = Math.floor(seconds / 60);
+      const secs = Math.floor(seconds % 60);
+      return mins + ":" + (secs < 10 ? "0" : "") + secs;
+    }
+    
+    // Initialize Web Audio API (lazy)
+    function initAudioContext() {
+      if (!audioCtx) {
+        try {
+          audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+          analyser = audioCtx.createAnalyser();
+          analyser.fftSize = 256;
+          analyser.smoothingTimeConstant = 0.75;
+          const bufferLength = analyser.frequencyBinCount;
+          timeDataArray = new Uint8Array(bufferLength);
+          freqDataArray = new Uint8Array(bufferLength);
+          mediaSource = audioCtx.createMediaElementSource(audio);
+          mediaSource.connect(analyser);
+          analyser.connect(audioCtx.destination);
+        } catch(e) {
+          console.warn("Web Audio fallback", e);
+        }
+      }
+      if (audioCtx && audioCtx.state === 'suspended') {
+        audioCtx.resume();
+      }
+    }
+    
+    // Canvas resize with device pixel ratio
+    function resizeCanvas() {
+      const w = canvas.clientWidth;
+      const h = canvas.clientHeight;
+      if (w === 0 || h === 0) return;
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = w * dpr;
+      canvas.height = h * dpr;
+      cCtx.setTransform(1, 0, 0, 1, 0, 0);
+      cCtx.scale(dpr, dpr);
+    }
+    
+    window.addEventListener('resize', () => resizeCanvas());
+    
+    // Escape HTML
+    function escapeHtml(str) {
+      return str.replace(/[&<>]/g, function(m) {
+        if (m === '&') return '&amp;';
+        if (m === '<') return '&lt;';
+        if (m === '>') return '&gt;';
+        return m;
+      });
+    }
+    
+    // Render playlist na UI
+    function renderPlaylist() {
+      if (!playlistDiv) return;
+      
+      if (!playlist.length) {
+        playlistDiv.innerHTML = `
+          <div class="empty-state">
+            <div class="icon">🎵</div>
+            <p>Nenhuma música adicionada<br>Clique em "📁 Adicionar Músicas" para começar</p>
+          </div>
+        `;
+        playlistCount.textContent = '0 músicas';
+        return;
+      }
+      
+      playlistCount.textContent = `${playlist.length} música${playlist.length > 1 ? 's' : ''}`;
+      
+      playlistDiv.innerHTML = playlist.map((track, idx) => {
+        const activeClass = (idx === currentIndex) ? 'active' : '';
+        const duration = track.duration ? formatTime(track.duration) : '--:--';
+        return `
+          <div class="pl-item ${activeClass}" onclick="window.loadTrack(${idx})">
+            <span class="pl-index">${idx + 1}</span>
+            <span class="pl-name">${escapeHtml(track.name)}</span>
+            <span class="pl-duration">${duration}</span>
+          </div>
+        `;
+      }).join('');
+    }
+    
+    // Energy detection para animação do logo (foco em graves)
+    function getAudioEnergy() {
+      if (!analyser || !freqDataArray) return 0;
+      analyser.getByteFrequencyData(freqDataArray);
+      let sum = 0;
+      const lowEnd = Math.min(12, freqDataArray.length);
+      for (let i = 0; i < lowEnd; i++) {
+        sum += freqDataArray[i];
+      }
+      const norm = sum / (lowEnd * 255);
+      return Math.min(0.95, norm);
+    }
+    
+    // Desenho da waveform e animação do logo
+    function drawVisuals() {
+      if (!isPlaying) {
+        animationId = requestAnimationFrame(drawVisuals);
+        return;
+      }
+      if (!analyser || !timeDataArray) {
+        animationId = requestAnimationFrame(drawVisuals);
+        return;
+      }
+      
+      analyser.getByteTimeDomainData(timeDataArray);
+      const w = canvas.clientWidth;
+      const h = canvas.clientHeight;
+      if (w > 0 && h > 0 && cCtx) {
+        cCtx.clearRect(0, 0, w, h);
+        cCtx.beginPath();
+        cCtx.lineWidth = 2.2;
+        cCtx.strokeStyle = colors[currentColorIndex].primary;
+        cCtx.shadowBlur = 6;
+        cCtx.shadowColor = colors[currentColorIndex].primary;
+        const slice = w / timeDataArray.length;
+        let x = 0;
+        for (let i = 0; i < timeDataArray.length; i++) {
+          const v = (timeDataArray[i] - 128) / 128;
+          const y = (v * (h * 0.45)) + (h/2);
+          if (i === 0) cCtx.moveTo(x, y);
+          else cCtx.lineTo(x, y);
+          x += slice;
+        }
+        cCtx.stroke();
+        cCtx.shadowBlur = 0;
+      }
+      
+      // Logo pulse com base na energia musical
+      let energy = getAudioEnergy();
+      lastEnergy = lastEnergy * 0.65 + energy * 0.35;
+      if (foxLogo) {
+        const glowIntensity = 15 + (lastEnergy * 35);
+        foxLogo.style.filter = `drop-shadow(0 0 ${glowIntensity}px ${colors[currentColorIndex].primary})`;
+      }
+      
+      animationId = requestAnimationFrame(drawVisuals);
+    }
+    
+    function startDrawLoop() {
+      if (animationId) cancelAnimationFrame(animationId);
+      drawVisuals();
+    }
+    
+    // Carregar música por índice
+    function loadTrack(idx) {
+      if (!playlist.length || idx < 0 || idx >= playlist.length) return;
+      
+      const wasPlaying = isPlaying;
+      
+      currentIndex = idx;
+      const track = playlist[currentIndex];
+      
+      audio.src = track.url;
+      audio.load();
+      
+      songTitle.textContent = track.name;
+      songInfo.textContent = `Faixa ${idx + 1} de ${playlist.length}`;
+      
+      renderPlaylist();
+      
+      if (wasPlaying) {
+        const playPromise = audio.play();
+        if (playPromise !== undefined) {
+          playPromise.catch(e => {
+            console.log("Auto-play error:", e);
+            isPlaying = false;
+            document.getElementById('playBtn').textContent = '▶';
+          });
+        }
+      }
+      
+      // Reset UI
+      progressBar.style.width = '0%';
+      curTimeSpan.textContent = '0:00';
+      totTimeSpan.textContent = track.duration ? formatTime(track.duration) : '0:00';
+    }
+    
+    // Limpar playlist (CORRIGIDO)
+    function clearPlaylist() {
+      if (!playlist.length) {
+        songInfo.textContent = 'Playlist já está vazia!';
+        return;
+      }
+      
+      if (!confirm('Tem certeza que deseja limpar toda a playlist?')) return;
+      
+      // Parar áudio
+      if (isPlaying) {
+        audio.pause();
+        isPlaying = false;
+        document.getElementById('playBtn').textContent = '▶';
+        if (animationId) cancelAnimationFrame(animationId);
+      }
+      
+      // Revogar URLs para liberar memória
+      playlist.forEach(t => {
+        if (t.url && t.url.startsWith('blob:')) URL.revokeObjectURL(t.url);
+      });
+      
+      playlist = [];
+      currentIndex = -1;
+      
+      audio.src = '';
+      audio.load();
+      
+      songTitle.textContent = '🎵 Selecione uma música';
+      songInfo.textContent = 'Playlist limpa! Adicione novas músicas.';
+      curTimeSpan.textContent = '0:00';
+      totTimeSpan.textContent = '0:00';
+      progressBar.style.width = '0%';
+      
+      renderPlaylist();
+      
+      const w = canvas.clientWidth;
+      const h = canvas.clientHeight;
+      if (w && h && cCtx) {
+        cCtx.clearRect(0, 0, w, h);
+        cCtx.fillStyle = '#06060c';
+        cCtx.fillRect(0, 0, w, h);
+      }
+      
+      setTimeout(() => {
+        if (!playlist.length) {
+          songInfo.textContent = 'Selecione músicas para começar';
+        }
+      }, 2000);
+    }
+    
+    // Controles expostos globalmente
+    window.togglePlay = function() {
+      if (!playlist.length) {
+        songInfo.textContent = '⚠️ Selecione músicas primeiro!';
+        return;
+      }
+      
+      initAudioContext();
+      
+      if (isPlaying) {
+        audio.pause();
+        isPlaying = false;
+        document.getElementById('playBtn').textContent = '▶';
+      } else {
+        const playPromise = audio.play();
+        if (playPromise !== undefined) {
+          playPromise.then(() => {
+            isPlaying = true;
+            document.getElementById('playBtn').textContent = '⏸';
+            startDrawLoop();
+          }).catch(e => {
+            console.log("Play error:", e);
+            songInfo.textContent = '❌ Erro ao reproduzir. Toque novamente.';
+            initAudioContext();
+            audio.play().catch(err => console.log("Still error:", err));
+          });
+        }
+      }
+    };
+    
+    window.prev = function() {
+      if (!playlist.length) return;
+      let newIdx = currentIndex - 1;
+      if (newIdx < 0) newIdx = playlist.length - 1;
+      loadTrack(newIdx);
+      if (!isPlaying) {
+        window.togglePlay();
+      } else {
+        audio.play().catch(e => console.log(e));
+      }
+    };
+    
+    window.next = function() {
+      if (!playlist.length) return;
+      let newIdx = currentIndex + 1;
+      if (newIdx >= playlist.length) newIdx = 0;
+      loadTrack(newIdx);
+      if (!isPlaying) {
+        window.togglePlay();
+      } else {
+        audio.play().catch(e => console.log(e));
+      }
+    };
+    
+    window.setVol = function(val) {
+      audio.volume = val / 100;
+    };
+    
+    window.loadTrack = loadTrack;
+    window.clearPlaylist = clearPlaylist;
+    
+    // Seek na barra de progresso
+    window.seek = function(event) {
+      if (!audio.duration || !isFinite(audio.duration)) return;
+      const rect = progressContainer.getBoundingClientRect();
+      const percent = Math.max(0, Math.min(1, (event.clientX - rect.left) / rect.width));
+      audio.currentTime = percent * audio.duration;
+    };
+    
+    // Eventos do áudio
+    audio.addEventListener('ended', () => {
+      if (playlist.length) {
+        let nextIdx = currentIndex + 1;
+        if (nextIdx >= playlist.length) nextIdx = 0;
+        loadTrack(nextIdx);
+        if (isPlaying) {
+          audio.play().catch(e => console.log(e));
+        }
+      }
+    });
+    
+    audio.addEventListener('timeupdate', () => {
+      const cur = audio.currentTime || 0;
+      const dur = audio.duration || 0;
+      curTimeSpan.textContent = formatTime(cur);
+      if (dur && isFinite(dur)) {
+        totTimeSpan.textContent = formatTime(dur);
+        const percent = (cur / dur) * 100;
+        progressBar.style.width = percent + '%';
+      } else {
+        progressBar.style.width = '0%';
+      }
+    });
+    
+    audio.addEventListener('loadedmetadata', () => {
+      if (audio.duration && isFinite(audio.duration)) {
+        totTimeSpan.textContent = formatTime(audio.duration);
+        if (currentIndex >= 0 && playlist[currentIndex]) {
+          playlist[currentIndex].duration = audio.duration;
+          renderPlaylist();
+        }
+      }
+      if (currentIndex >= 0 && playlist[currentIndex]) {
+        songTitle.textContent = playlist[currentIndex].name;
+        songInfo.textContent = `Faixa ${currentIndex + 1} de ${playlist.length}`;
+      }
+    });
+    
+    // FILE HANDLERS
+    const audioInput = document.getElementById('audioFiles');
+    
+    audioInput.addEventListener('change', (e) => {
+      const files = Array.from(e.target.files);
+      if (!files.length) return;
+      
+      const newTracks = files.map(file => ({
+        name: file.name.replace(/\.[^/.]+$/, ''),
+        url: URL.createObjectURL(file),
+        duration: null
+      }));
+      
+      playlist = [...playlist, ...newTracks];
+      renderPlaylist();
+      
+      if (currentIndex === -1 && playlist.length) {
+        loadTrack(0);
+      } else {
+        songInfo.textContent = `+${files.length} música(s) adicionada(s)`;
+        setTimeout(() => {
+          if (currentIndex >= 0 && playlist[currentIndex]) {
+            songInfo.textContent = `Faixa ${currentIndex + 1} de ${playlist.length}`;
+          }
+        }, 2000);
+      }
+      
+      audioInput.value = '';
+    });
+    
+    // touch / mobile: feedback visual
+    document.querySelectorAll('.btn, .pl-item').forEach(el => {
+      el.addEventListener('touchstart', (e) => {
+        if (navigator.vibrate) navigator.vibrate(10);
+      }, { passive: true });
+    });
+    
+    function initialResizeAndDraw() {
+      resizeCanvas();
+      if (!isPlaying && cCtx) {
+        const w = canvas.clientWidth, h = canvas.clientHeight;
+        if (w && h) {
+          cCtx.clearRect(0, 0, w, h);
+          cCtx.fillStyle = '#06060c';
+          cCtx.fillRect(0, 0, w, h);
+          cCtx.font = '12px system-ui';
+          cCtx.fillStyle = '#ff4466';
+          cCtx.fillText('🎵', w/2-8, h/2);
+        }
+      }
+    }
+    
+    const resizeObserver = new ResizeObserver(() => resizeCanvas());
+    if (canvas) resizeObserver.observe(canvas);
+    
+    window.addEventListener('load', () => {
+      initialResizeAndDraw();
+      audio.volume = 0.75;
+      const volSlider = document.getElementById('vol');
+      if (volSlider) volSlider.value = 75;
+      renderPlaylist();
+      
+      const colorBtn = document.getElementById('colorChangeBtn');
+      if (colorBtn) {
+        colorBtn.addEventListener('click', changeColor);
+      }
+    });
+    
+    document.body.addEventListener('click', () => {
+      if (audioCtx && audioCtx.state === 'suspended') {
+        audioCtx.resume();
+      }
+    }, { once: false });
+    
+    audio.addEventListener('error', (e) => {
+      console.warn("audio error", e);
+      songInfo.textContent = '❌ Erro ao carregar áudio';
+    });
+    
+  })();
+</script>
+</body>
+</html>
